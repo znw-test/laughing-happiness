@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { startHttpServer, serverState, wsBroker } from './index.js';
+import { startHttpServer, serverState, wsBroker } from './http-server.js';
 import { openBrowser } from './browser.js';
 
 export function registerTools(server: McpServer): void {

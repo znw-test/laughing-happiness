@@ -17,6 +17,7 @@ export interface SelectionInfo {
   outerHTML: string;
   isInGlobalComponent: boolean;
   globalComponentName?: string;
+  timestamp?: number;
 }
 
 export interface ChatMessage {

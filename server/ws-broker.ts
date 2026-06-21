@@ -114,6 +114,7 @@ export class WsBroker {
           outerHTML: message.payload.outerHTML,
           isInGlobalComponent: message.payload.isInGlobalComponent ?? false,
           globalComponentName: message.payload.globalComponentName,
+          timestamp: Date.now(),
         };
         this.selectionStore.set(sessionId, info);
 
