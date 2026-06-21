@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-readme="首页.md">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>首页 - 设计工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, "Microsoft YaHei", sans-serif; color: #333; background: #f5f7fa; min-height: 100vh; display: flex; flex-direction: column; }
+
+        /* 全局导航 */
+        nav[data-component="global-nav"] {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            height: 60px;
+            background: #1a1a2e;
+            color: #fff;
+        }
+        nav[data-component="global-nav"] .logo {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+        }
+        nav[data-component="global-nav"] .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            list-style: none;
+        }
+        nav[data-component="global-nav"] .nav-links a {
+            color: #ccc;
+            text-decoration: none;
+            font-size: 0.95rem;
+            transition: color 0.2s;
+        }
+        nav[data-component="global-nav"] .nav-links a:hover,
+        nav[data-component="global-nav"] .nav-links a.active {
+            color: #fff;
+        }
+
+        /* 主内容区 */
+        main {
+            flex: 1;
+            max-width: 1100px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 2.5rem 1.5rem;
+        }
+        .page-header {
+            margin-bottom: 2rem;
+        }
+        .page-header h1 {
+            font-size: 1.75rem;
+            margin-bottom: 0.5rem;
+        }
+        .page-header p {
+            color: #666;
+            font-size: 0.95rem;
+        }
+
+        /* 搜索过滤 */
+        .filter-bar {
+            margin-bottom: 1.5rem;
+        }
+        .filter-bar input {
+            width: 100%;
+            max-width: 360px;
+            padding: 0.6rem 1rem;
+            border: 1px solid #d0d5dd;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .filter-bar input:focus {
+            border-color: #4361ee;
+        }
+
+        /* 功能卡片网格 */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+        }
+        .card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 1.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            transition: box-shadow 0.2s;
+        }
+        .card:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+        }
+        .card h3 {
+            font-size: 1.15rem;
+        }
+        .card p {
+            color: #555;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            flex: 1;
+        }
+
+        /* 共享按钮样式 */
+        .btn-primary {
+            display: inline-block;
+            padding: 0.55rem 1.25rem;
+            background: #4361ee;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            text-align: center;
+            transition: background 0.2s;
+            align-self: flex-start;
+        }
+        .btn-primary:hover {
+            background: #3a56d4;
+        }
+
+        /* 页脚 */
+        footer {
+            text-align: center;
+            padding: 1.25rem;
+            color: #888;
+            font-size: 0.85rem;
+            border-top: 1px solid #e2e8f0;
+            background: #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 全局导航栏 -->
+    <nav data-component="global-nav">
+        <div class="logo">设计工具</div>
+        <ul class="nav-links">
+            <li><a href="首页.html" class="active">首页</a></li>
+            <li><a href="用户管理.html">用户管理</a></li>
+        </ul>
+    </nav>
+
+    <!-- 主内容 -->
+    <main>
+        <header class="page-header">
+            <h1>欢迎使用设计工具平台</h1>
+            <p>快速构建原型、管理组件，让设计协作更高效。</p>
+        </header>
+
+        <section class="filter-bar">
+            <input type="text" placeholder="搜索功能卡片..." oninput="filterCards(this.value)">
+        </section>
+
+        <section class="card-grid" aria-label="功能介绍">
+            <div class="card">
+                <h3>快速原型</h3>
+                <p>使用纯 HTML 与 CSS 快速搭建界面原型，无需依赖任何第三方框架，开箱即用。</p>
+                <button class="btn-primary" data-readme="操作按钮说明.md">立即体验</button>
+            </div>
+            <div class="card">
+                <h3>组件管理</h3>
+                <p>通过 data-component 属性统一管理可复用组件，确保全局一致性，降低维护成本。</p>
+                <button class="btn-primary">查看详情</button>
+            </div>
+            <div class="card">
+                <h3>文档协同</h3>
+                <p>每个页面与节点均可关联 Markdown 文档，设计意图与业务规则一目了然，促进团队协作。</p>
+                <button class="btn-primary">了解更多</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer>
+        <p>&copy; 2026 设计工具平台 · 保留所有权利</p>
+    </footer>
+
+    <script>
+        function filterCards(query) {
+            var cards = document.querySelectorAll('.card');
+            cards.forEach(function(card) {
+                card.style.display = card.textContent.includes(query) ? '' : 'none';
+            });
+        }
+    </script>
+</body>
+</html>

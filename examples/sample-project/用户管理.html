@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-readme="用户管理.md">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户管理 - 设计工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, "Microsoft YaHei", sans-serif; color: #333; background: #f5f7fa; min-height: 100vh; display: flex; flex-direction: column; }
+
+        /* 全局导航 */
+        nav[data-component="global-nav"] {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            height: 60px;
+            background: #1a1a2e;
+            color: #fff;
+        }
+        nav[data-component="global-nav"] .logo {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+        }
+        nav[data-component="global-nav"] .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            list-style: none;
+        }
+        nav[data-component="global-nav"] .nav-links a {
+            color: #ccc;
+            text-decoration: none;
+            font-size: 0.95rem;
+            transition: color 0.2s;
+        }
+        nav[data-component="global-nav"] .nav-links a:hover,
+        nav[data-component="global-nav"] .nav-links a.active {
+            color: #fff;
+        }
+
+        /* 主内容区 */
+        main {
+            flex: 1;
+            max-width: 1100px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 2.5rem 1.5rem;
+        }
+        .page-header {
+            margin-bottom: 2rem;
+        }
+        .page-header h1 {
+            font-size: 1.75rem;
+            margin-bottom: 0.5rem;
+        }
+        .page-header p {
+            color: #666;
+            font-size: 0.95rem;
+        }
+
+        /* 工具栏 */
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .toolbar input {
+            width: 100%;
+            max-width: 360px;
+            padding: 0.6rem 1rem;
+            border: 1px solid #d0d5dd;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .toolbar input:focus {
+            border-color: #4361ee;
+        }
+
+        /* 表格 */
+        .table-wrapper {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        thead {
+            background: #f8fafc;
+        }
+        th, td {
+            padding: 0.85rem 1.25rem;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+        th {
+            font-weight: 600;
+            color: #475569;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        tbody tr {
+            border-bottom: 1px solid #f1f5f9;
+            transition: background 0.15s;
+        }
+        tbody tr:last-child {
+            border-bottom: none;
+        }
+        tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        /* 状态标签 */
+        .status-tag {
+            display: inline-block;
+            padding: 0.2rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        .status-active {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        .status-inactive {
+            background: #fbe9e7;
+            color: #c62828;
+        }
+        .status-pending {
+            background: #fff8e1;
+            color: #f57f17;
+        }
+
+        /* 共享按钮样式 */
+        .btn-primary {
+            display: inline-block;
+            padding: 0.45rem 1rem;
+            background: #4361ee;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            text-align: center;
+            transition: background 0.2s;
+        }
+        .btn-primary:hover {
+            background: #3a56d4;
+        }
+
+        /* 页脚 */
+        footer {
+            text-align: center;
+            padding: 1.25rem;
+            color: #888;
+            font-size: 0.85rem;
+            border-top: 1px solid #e2e8f0;
+            background: #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 全局导航栏 -->
+    <nav data-component="global-nav">
+        <div class="logo">设计工具</div>
+        <ul class="nav-links">
+            <li><a href="首页.html">首页</a></li>
+            <li><a href="用户管理.html" class="active">用户管理</a></li>
+        </ul>
+    </nav>
+
+    <!-- 主内容 -->
+    <main>
+        <header class="page-header">
+            <h1>用户管理</h1>
+            <p>查看和管理平台中的所有用户账号、角色分配及账号状态。</p>
+        </header>
+
+        <section class="toolbar">
+            <input type="text" id="searchInput" placeholder="按姓名搜索用户..." oninput="filterTable(this.value)">
+        </section>
+
+        <section class="table-wrapper" aria-label="用户列表">
+            <table>
+                <thead>
+                    <tr>
+                        <th>姓名</th>
+                        <th>角色</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="userTableBody">
+                    <tr>
+                        <td>张三</td>
+                        <td>系统管理员</td>
+                        <td><span class="status-tag status-active">活跃</span></td>
+                        <td><button class="btn-primary" data-readme="操作按钮说明.md">操作</button></td>
+                    </tr>
+                    <tr>
+                        <td>李四</td>
+                        <td>设计师</td>
+                        <td><span class="status-tag status-pending">待审核</span></td>
+                        <td><button class="btn-primary" data-readme="操作按钮说明.md">操作</button></td>
+                    </tr>
+                    <tr>
+                        <td>王五</td>
+                        <td>访客</td>
+                        <td><span class="status-tag status-inactive">已停用</span></td>
+                        <td><button class="btn-primary" data-readme="操作按钮说明.md">操作</button></td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer>
+        <p>&copy; 2026 设计工具平台 · 保留所有权利</p>
+    </footer>
+
+    <script>
+        function filterTable(query) {
+            var rows = document.querySelectorAll('#userTableBody tr');
+            rows.forEach(function(row) {
+                row.style.display = row.textContent.includes(query) ? '' : 'none';
+            });
+        }
+    </script>
+</body>
+</html>

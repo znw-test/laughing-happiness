@@ -1,14 +1,912 @@
-<!-- WebView main page - Phase 1D -->
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HTML-Markdown Designer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      display: grid;
+      grid-template-columns: 60% 40%;
+      grid-template-rows: 48px 1fr;
+      height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 13px;
+      color: #333;
+      overflow: hidden;
+    }
+
+    /* ── Top bar ── */
+    .topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      border-bottom: 1px solid #e8e8e8;
+      background: #fff;
+      gap: 12px;
+    }
+    .topbar h1 { font-size: 14px; font-weight: 600; white-space: nowrap; }
+    .topbar select {
+      padding: 4px 8px;
+      border: 1px solid #d9d9d9;
+      border-radius: 4px;
+      font-size: 13px;
+      max-width: 240px;
+    }
+    .topbar .status {
+      margin-left: auto;
+      font-size: 12px;
+      color: #999;
+    }
+    .topbar .status.connected { color: #52c41a; }
+    .topbar .status.disconnected { color: #ff4d4f; }
+
+    /* ── Preview area ── */
+    .preview-area {
+      overflow: hidden;
+      position: relative;
+      background: #f0f0f0;
+    }
+    .preview-area iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #fff;
+    }
+
+    /* ── Right panels ── */
+    .right-panels {
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid #e8e8e8;
+      overflow: hidden;
+    }
+    .panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      border-bottom: 1px solid #e8e8e8;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .panel:last-child { border-bottom: none; }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      padding: 8px 12px;
+      background: #fafafa;
+      border-bottom: 1px solid #f0f0f0;
+      cursor: pointer;
+      user-select: none;
+      font-weight: 600;
+      font-size: 12px;
+      color: #666;
+      flex-shrink: 0;
+    }
+    .panel-header .toggle { margin-right: 6px; font-size: 10px; }
+    .panel-header.collapsed .toggle { transform: rotate(-90deg); }
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 12px;
+      min-height: 0;
+    }
+    .panel-header.collapsed + .panel-body { display: none; }
+
+    /* ── DOM tree ── */
+    .dom-node {
+      padding: 2px 0;
+      cursor: pointer;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .dom-node:hover { background: #f0f7ff; }
+    .dom-node.selected { background: #e6f7ff; }
+    .dom-node.layout { color: #999; }
+    .dom-node .icon { margin-right: 4px; }
+    .dom-node .tag { font-weight: 500; }
+    .dom-node .detail { color: #999; margin-left: 4px; }
+    .dom-node .component-badge {
+      display: inline-block;
+      font-size: 10px;
+      background: #fff7e6;
+      color: #fa8c16;
+      padding: 0 4px;
+      border-radius: 2px;
+      margin-left: 4px;
+    }
+
+    /* ── Markdown panel ── */
+    .md-shared-hint {
+      padding: 4px 8px;
+      background: #fffbe6;
+      border: 1px solid #ffe58f;
+      border-radius: 4px;
+      font-size: 11px;
+      color: #ad8b00;
+      margin-bottom: 8px;
+    }
+    .md-content { line-height: 1.6; }
+    .md-content h1 { font-size: 18px; margin: 12px 0 8px; }
+    .md-content h2 { font-size: 15px; margin: 10px 0 6px; }
+    .md-content h3 { font-size: 13px; margin: 8px 0 4px; }
+    .md-content p { margin: 6px 0; }
+    .md-content code {
+      background: #f6f8fa;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 12px;
+    }
+    .md-content pre {
+      background: #f6f8fa;
+      padding: 8px 12px;
+      border-radius: 4px;
+      overflow-x: auto;
+      margin: 8px 0;
+    }
+    .md-content pre code { background: none; padding: 0; }
+    .md-content ul, .md-content ol { padding-left: 20px; margin: 6px 0; }
+    .md-content table { border-collapse: collapse; margin: 8px 0; width: 100%; }
+    .md-content th, .md-content td { border: 1px solid #e8e8e8; padding: 4px 8px; font-size: 12px; }
+    .md-empty { color: #bbb; font-style: italic; padding: 16px 0; text-align: center; }
+
+    /* ── Chat panel ── */
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 12px;
+      min-height: 0;
+    }
+    .chat-msg { margin-bottom: 8px; max-width: 85%; }
+    .chat-msg.user { margin-left: auto; }
+    .chat-msg.assistant { margin-right: auto; }
+    .chat-msg.system { text-align: center; max-width: 100%; }
+    .chat-bubble {
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+    .chat-msg.user .chat-bubble { background: #1890ff; color: #fff; }
+    .chat-msg.assistant .chat-bubble { background: #f5f5f5; color: #333; }
+    .chat-msg.system .chat-bubble { background: none; color: #999; font-style: italic; font-size: 12px; }
+    .chat-changed-files { margin-top: 4px; display: flex; gap: 4px; flex-wrap: wrap; }
+    .chat-changed-files span {
+      font-size: 10px;
+      background: #f0f0f0;
+      color: #666;
+      padding: 1px 6px;
+      border-radius: 3px;
+    }
+    .chat-input-area {
+      display: flex;
+      padding: 8px;
+      border-top: 1px solid #e8e8e8;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .chat-input-area input {
+      flex: 1;
+      padding: 6px 10px;
+      border: 1px solid #d9d9d9;
+      border-radius: 4px;
+      font-size: 13px;
+      outline: none;
+    }
+    .chat-input-area input:focus { border-color: #1890ff; }
+    .chat-input-area button {
+      padding: 6px 14px;
+      background: #1890ff;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .chat-input-area button:hover { background: #40a9ff; }
+    .chat-status {
+      padding: 4px 12px;
+      font-size: 11px;
+      color: #999;
+      flex-shrink: 0;
+    }
+    .chat-status .dot {
+      display: inline-block;
+      animation: blink 1.4s infinite both;
+    }
+    .chat-status .dot:nth-child(2) { animation-delay: 0.2s; }
+    .chat-status .dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes blink {
+      0%, 80%, 100% { opacity: 0; }
+      40% { opacity: 1; }
+    }
+
+    /* ── Error bar ── */
+    .error-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 40px;
+      background: #ff4d4f;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      font-size: 13px;
+      z-index: 9999;
+      transform: translateY(100%);
+      transition: transform 0.3s ease;
+    }
+    .error-bar.visible { transform: translateY(0); }
+    .error-bar .close-btn {
+      margin-left: auto;
+      cursor: pointer;
+      font-size: 18px;
+      line-height: 1;
+    }
+  </style>
 </head>
 <body>
-  <div id="app">
-    <!-- TODO: Two-column layout, page selector, iframe, markdown panel, chat panel -->
+
+<!-- Top bar -->
+<div class="topbar">
+  <h1>HTML-Markdown Designer</h1>
+  <select id="page-select"><option value="">-- 选择页面 --</option></select>
+  <span id="conn-status" class="status disconnected">未连接</span>
+</div>
+
+<!-- Preview area -->
+<div class="preview-area">
+  <iframe id="preview-iframe" sandbox="allow-scripts allow-same-origin"></iframe>
+</div>
+
+<!-- Right panels -->
+<div class="right-panels">
+
+  <!-- DOM tree panel -->
+  <div class="panel">
+    <div class="panel-header" onclick="togglePanel(this)">
+      <span class="toggle">▼</span> DOM 树
+    </div>
+    <div class="panel-body" id="dom-tree-panel"></div>
   </div>
+
+  <!-- Markdown panel -->
+  <div class="panel">
+    <div class="panel-header" onclick="togglePanel(this)">
+      <span class="toggle">▼</span> Markdown 文档
+    </div>
+    <div class="panel-body" id="md-panel">
+      <div class="md-empty">选中节点后查看关联文档</div>
+    </div>
+  </div>
+
+  <!-- Chat panel -->
+  <div class="panel" style="flex: 1.2;">
+    <div class="panel-header" onclick="togglePanel(this)">
+      <span class="toggle">▼</span> 聊天
+    </div>
+    <div class="panel-body chat-messages" id="chat-messages"></div>
+    <div class="chat-status" id="chat-status" style="display:none;"></div>
+    <div class="chat-input-area">
+      <input type="text" id="chat-input" placeholder="输入消息..." />
+      <button id="chat-send" onclick="sendChatMessage()">发送</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Error bar -->
+<div class="error-bar" id="error-bar">
+  <span id="error-text"></span>
+  <span class="close-btn" onclick="hideErrorBar()">×</span>
+</div>
+
+<script src="/static/marked.min.js"></script>
+<script>
+(function() {
+  // ── State ──
+  const params = new URLSearchParams(location.search);
+  const TOKEN = params.get('token') || '';
+  const PORT = location.port;
+  let ws = null;
+  let sessionId = null;
+  let currentPage = '';
+  let domTreeData = null;
+  let reconnectRetry = 0;
+  const MAX_RECONNECT_DELAY = 30000;
+
+  // ── DOM refs ──
+  const pageSelect = document.getElementById('page-select');
+  const iframe = document.getElementById('preview-iframe');
+  const domPanel = document.getElementById('dom-tree-panel');
+  const mdPanel = document.getElementById('md-panel');
+  const chatMessages = document.getElementById('chat-messages');
+  const chatInput = document.getElementById('chat-input');
+  const chatStatus = document.getElementById('chat-status');
+  const connStatus = document.getElementById('conn-status');
+  const errorBar = document.getElementById('error-bar');
+  const errorText = document.getElementById('error-text');
+
+  // ── Panel toggle ──
+  window.togglePanel = function(header) {
+    header.classList.toggle('collapsed');
+  };
+
+  // ── Error bar ──
+  let errorTimer = null;
+  function showErrorBar(msg) {
+    errorText.textContent = msg;
+    errorBar.classList.add('visible');
+    clearTimeout(errorTimer);
+    errorTimer = setTimeout(hideErrorBar, 3000);
+  }
+  window.hideErrorBar = function() {
+    errorBar.classList.remove('visible');
+    clearTimeout(errorTimer);
+  };
+
+  // ── WebSocket ──
+  function connectWs() {
+    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    ws = new WebSocket(`${protocol}//127.0.0.1:${PORT}/ws?token=${TOKEN}`);
+
+    ws.onopen = function() {
+      reconnectRetry = 0;
+      connStatus.textContent = '已连接';
+      connStatus.className = 'status connected';
+      // Request page list on connect
+      ws.send(JSON.stringify({ type: 'get_page_list', payload: {} }));
+    };
+
+    ws.onmessage = function(e) {
+      const msg = JSON.parse(e.data);
+      handleServerMessage(msg);
+    };
+
+    ws.onclose = function() {
+      connStatus.textContent = '已断开，重连中...';
+      connStatus.className = 'status disconnected';
+      scheduleReconnect();
+    };
+
+    ws.onerror = function() {
+      // onclose will fire after onerror
+    };
+  }
+
+  function scheduleReconnect() {
+    const delay = Math.min(1000 * Math.pow(2, reconnectRetry), MAX_RECONNECT_DELAY);
+    reconnectRetry++;
+    setTimeout(connectWs, delay);
+  }
+
+  function wsSend(type, payload) {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type, payload }));
+    }
+  }
+
+  // ── Server message handler ──
+  function handleServerMessage(msg) {
+    switch (msg.type) {
+      case 'connected':
+        sessionId = msg.payload.sessionId;
+        // Reconnect: restore session
+        if (sessionId) {
+          wsSend('connect', { sessionId });
+        }
+        break;
+
+      case 'page:list':
+        populatePageList(msg.payload.pages);
+        break;
+
+      case 'page:content':
+        loadPageInIframe(msg.payload);
+        break;
+
+      case 'markdown:updated':
+        renderMarkdown(msg.payload);
+        break;
+
+      case 'html:updated':
+        // Refresh current page
+        if (currentPage) {
+          wsSend('page:changed', { pageName: currentPage });
+        }
+        // If targetSelector provided, try to focus
+        if (msg.payload.targetSelector) {
+          setTimeout(() => {
+            iframe.contentWindow.postMessage({
+              type: 'select-by-selector',
+              selector: msg.payload.targetSelector,
+            }, '*');
+          }, 500);
+        }
+        break;
+
+      case 'selection:focus':
+        iframe.contentWindow.postMessage({
+          type: 'select-by-selector',
+          selector: msg.payload.selector,
+        }, '*');
+        break;
+
+      case 'page:list_changed':
+        wsSend('get_page_list', {});
+        break;
+
+      case 'chat:reply':
+        appendChatMessage(msg.payload);
+        hideChatStatus();
+        break;
+
+      case 'chat:status':
+        showChatStatus(msg.payload.status);
+        break;
+
+      case 'chat:history':
+        (msg.payload.messages || []).forEach(appendChatMessage);
+        break;
+
+      case 'error':
+        showErrorBar(msg.payload.message);
+        break;
+    }
+  }
+
+  // ── Page list ──
+  function populatePageList(pages) {
+    pageSelect.innerHTML = '<option value="">-- 选择页面 --</option>';
+    pages.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.pageName;
+      opt.textContent = p.title || p.pageName;
+      pageSelect.appendChild(opt);
+    });
+    // Auto-select first page if available
+    if (pages.length > 0 && !currentPage) {
+      pageSelect.value = pages[0].pageName;
+      switchPage(pages[0].pageName);
+    }
+  }
+
+  pageSelect.addEventListener('change', function() {
+    if (this.value) switchPage(this.value);
+  });
+
+  function switchPage(pageName) {
+    currentPage = pageName;
+    pageSelect.value = pageName;
+    wsSend('page:changed', { pageName });
+  }
+
+  // ── iframe injection ──
+  const INJECT_STYLES = `
+<style>
+  .__plugin-hover {
+    outline: 2px solid rgba(24, 144, 255, 0.4) !important;
+    outline-offset: 1px;
+    cursor: pointer;
+  }
+  .__plugin-selected {
+    outline: 2px solid #1890ff !important;
+    outline-offset: 1px;
+  }
+  .__plugin-global-component {
+    outline: 2px dashed #fa8c16 !important;
+    outline-offset: 2px;
+    position: relative;
+  }
+  .__plugin-global-label {
+    position: absolute;
+    top: -18px;
+    left: 0;
+    font-size: 10px;
+    background: #fa8c16;
+    color: #fff;
+    padding: 1px 6px;
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 9999;
+  }
+</style>`;
+
+  const INJECT_SCRIPT = `
+<script>
+(function() {
+  var selectedElement = null;
+  var hoverElement = null;
+
+  // 1. Global component marking
+  document.querySelectorAll('[data-component]').forEach(function(el) {
+    el.classList.add('__plugin-global-component');
+    el.style.position = 'relative';
+    var label = document.createElement('span');
+    label.className = '__plugin-global-label';
+    label.textContent = '全局: ' + el.getAttribute('data-component');
+    el.appendChild(label);
+  });
+
+  // 2. Hover highlight
+  document.addEventListener('mouseover', function(e) {
+    if (e.target === document.body || e.target === document.documentElement) return;
+    if (hoverElement && hoverElement !== selectedElement) {
+      hoverElement.classList.remove('__plugin-hover');
+    }
+    hoverElement = e.target;
+    if (hoverElement !== selectedElement) {
+      hoverElement.classList.add('__plugin-hover');
+    }
+  });
+
+  document.addEventListener('mouseout', function(e) {
+    if (hoverElement && hoverElement !== selectedElement) {
+      hoverElement.classList.remove('__plugin-hover');
+    }
+  });
+
+  // 3. Click select
+  document.addEventListener('click', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (selectedElement) {
+      selectedElement.classList.remove('__plugin-selected');
+    }
+
+    selectedElement = e.target;
+    selectedElement.classList.add('__plugin-selected');
+    selectedElement.classList.remove('__plugin-hover');
+
+    var info = {
+      type: 'node-selected',
+      selector: generateSelector(selectedElement),
+      tagName: selectedElement.tagName.toLowerCase(),
+      id: selectedElement.id || undefined,
+      className: selectedElement.className
+        ? selectedElement.className.split(' ').filter(function(c) { return !c.startsWith('__plugin-'); }).join(' ')
+        : undefined,
+      dataReadme: findDataReadme(selectedElement),
+      outerHTML: selectedElement.outerHTML.substring(0, 2000),
+      isInGlobalComponent: !!selectedElement.closest('[data-component]'),
+      globalComponentName: selectedElement.closest('[data-component]')
+        ? selectedElement.closest('[data-component]').getAttribute('data-component')
+        : undefined
+    };
+
+    window.parent.postMessage(info, '*');
+  }, true);
+
+  // 4. CSS selector generation
+  function generateSelector(el) {
+    if (el.id) return '#' + CSS.escape(el.id);
+    if (el.getAttribute('data-readme')) {
+      return el.tagName.toLowerCase() + '[data-readme="' + el.getAttribute('data-readme') + '"]';
+    }
+    var parts = [];
+    var current = el;
+    while (current && current !== document.body && current !== document.documentElement) {
+      var selector = current.tagName.toLowerCase();
+      if (current.id) {
+        parts.unshift('#' + CSS.escape(current.id));
+        break;
+      }
+      var parent = current.parentElement;
+      if (parent) {
+        var siblings = Array.from(parent.children).filter(function(c) {
+          return c.tagName === current.tagName;
+        });
+        if (siblings.length > 1) {
+          var index = siblings.indexOf(current) + 1;
+          selector += ':nth-of-type(' + index + ')';
+        }
+      }
+      parts.unshift(selector);
+      current = current.parentElement;
+    }
+    return parts.join(' > ');
+  }
+
+  // 5. data-readme ancestor fallback
+  function findDataReadme(el) {
+    var current = el;
+    while (current && current !== document.documentElement) {
+      var readme = current.getAttribute('data-readme');
+      if (readme) return readme;
+      current = current.parentElement;
+    }
+    return document.documentElement.getAttribute('data-readme') || null;
+  }
+
+  // 6. DOM tree extraction
+  function extractDomTree() {
+    function buildNode(el) {
+      if (!el || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return null;
+      if (el.className && typeof el.className === 'string' && el.className.indexOf('__plugin-') !== -1) {
+        if (el.classList.contains('__plugin-global-label')) return null;
+      }
+      var children = [];
+      for (var i = 0; i < el.children.length; i++) {
+        var node = buildNode(el.children[i]);
+        if (node) children.push(node);
+      }
+      var isLayout = ['div','header','main','footer','nav','section','aside','article']
+        .indexOf(el.tagName.toLowerCase()) !== -1;
+      return {
+        tag: el.tagName.toLowerCase(),
+        id: el.id || null,
+        className: el.className && typeof el.className === 'string'
+          ? el.className.split(' ').filter(function(c) { return !c.startsWith('__plugin-'); }).join(' ')
+          : null,
+        isLayout: isLayout,
+        dataReadme: el.getAttribute('data-readme') || null,
+        dataComponent: el.getAttribute('data-component') || null,
+        children: children.length > 0 ? children : undefined,
+        selector: generateSelector(el)
+      };
+    }
+    return buildNode(document.body);
+  }
+
+  var domTree = extractDomTree();
+  window.parent.postMessage({ type: 'dom-tree', tree: domTree }, '*');
+
+  // 7. Link interception
+  document.addEventListener('click', function(e) {
+    var anchor = e.target.closest('a');
+    if (!anchor) return;
+    var href = anchor.getAttribute('href');
+    if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+    if (href.endsWith('.html') && href.indexOf('://') === -1) {
+      e.preventDefault();
+      window.parent.postMessage({ type: 'navigate', pageName: href.replace('.html', '') }, '*');
+    } else if (href.indexOf('://') !== -1 || href.startsWith('//')) {
+      e.preventDefault();
+      window.parent.postMessage({ type: 'external-link', url: href }, '*');
+    }
+  });
+
+  // 8. Receive commands from parent (restore selection, partial update)
+  window.addEventListener('message', function(e) {
+    if (e.data.type === 'select-by-selector') {
+      var el = document.querySelector(e.data.selector);
+      if (el) {
+        if (selectedElement) selectedElement.classList.remove('__plugin-selected');
+        selectedElement = el;
+        selectedElement.classList.add('__plugin-selected');
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        var info = {
+          type: 'node-selected',
+          selector: generateSelector(el),
+          tagName: el.tagName.toLowerCase(),
+          dataReadme: findDataReadme(el),
+          outerHTML: el.outerHTML.substring(0, 2000),
+          isInGlobalComponent: !!el.closest('[data-component]'),
+          globalComponentName: el.closest('[data-component]')
+            ? el.closest('[data-component]').getAttribute('data-component')
+            : undefined
+        };
+        window.parent.postMessage(info, '*');
+      }
+    }
+    if (e.data.type === 'partial-update') {
+      var target = document.querySelector(e.data.selector);
+      if (target) {
+        target.outerHTML = e.data.newHtml;
+      }
+    }
+  });
+})();
+<\\/script>`;
+
+  function loadPageInIframe(data) {
+    const html = data.html || '';
+    // Inject styles and script before </body>
+    const injected = html.replace('</body>', INJECT_STYLES + INJECT_SCRIPT + '</body>');
+    iframe.srcdoc = injected;
+    currentPage = data.pageName || currentPage;
+  }
+
+  // ── postMessage from iframe ──
+  window.addEventListener('message', function(e) {
+    if (e.source !== iframe.contentWindow) return;
+
+    switch (e.data.type) {
+      case 'node-selected':
+        // Forward to server
+        wsSend('node:selected', {
+          selector: e.data.selector,
+          tagName: e.data.tagName,
+          id: e.data.id,
+          className: e.data.className,
+          dataReadme: e.data.dataReadme,
+          outerHTML: e.data.outerHTML,
+          isInGlobalComponent: e.data.isInGlobalComponent,
+          globalComponentName: e.data.globalComponentName,
+        });
+        // Highlight in DOM tree
+        highlightDomNode(e.data.selector);
+        break;
+
+      case 'dom-tree':
+        domTreeData = e.data.tree;
+        renderDomTree(e.data.tree);
+        break;
+
+      case 'navigate':
+        switchPage(e.data.pageName);
+        break;
+
+      case 'external-link':
+        showErrorBar('外部链接已在原型模式中禁用');
+        break;
+    }
+  });
+
+  // ── DOM tree rendering ──
+  function renderDomTree(tree) {
+    domPanel.innerHTML = '';
+    if (!tree) {
+      domPanel.innerHTML = '<div class="md-empty">暂无 DOM 数据</div>';
+      return;
+    }
+    const fragment = document.createDocumentFragment();
+    renderNode(tree, fragment, 0);
+    domPanel.appendChild(fragment);
+  }
+
+  function renderNode(node, container, depth) {
+    if (!node) return;
+    const div = document.createElement('div');
+    div.className = 'dom-node' + (node.isLayout ? ' layout' : '');
+    div.style.paddingLeft = (depth * 16) + 'px';
+    div.dataset.selector = node.selector || '';
+
+    let icon = '';
+    if (node.dataReadme) icon = '📄 ';
+    else if (node.dataComponent) icon = '🔗 ';
+
+    let detail = '';
+    if (node.id) detail += '#' + node.id;
+    if (node.className) detail += '.' + node.className.split(' ').slice(0, 2).join('.');
+
+    let badge = '';
+    if (node.dataComponent) {
+      badge = '<span class="component-badge">全局: ' + node.dataComponent + '</span>';
+    }
+
+    div.innerHTML = '<span class="icon">' + icon + '</span>' +
+      '<span class="tag">' + node.tag + '</span>' +
+      '<span class="detail">' + detail + '</span>' + badge;
+
+    div.addEventListener('click', function(e) {
+      e.stopPropagation();
+      if (node.selector) {
+        iframe.contentWindow.postMessage({
+          type: 'select-by-selector',
+          selector: node.selector,
+        }, '*');
+      }
+    });
+
+    container.appendChild(div);
+
+    if (node.children) {
+      node.children.forEach(function(child) {
+        renderNode(child, container, depth + 1);
+      });
+    }
+  }
+
+  function highlightDomNode(selector) {
+    domPanel.querySelectorAll('.dom-node.selected').forEach(function(el) {
+      el.classList.remove('selected');
+    });
+    const target = domPanel.querySelector('[data-selector="' + CSS.escape(selector) + '"]');
+    if (target) {
+      target.classList.add('selected');
+      target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
+  // ── Markdown rendering ──
+  function renderMarkdown(payload) {
+    if (!payload.content) {
+      mdPanel.innerHTML = '<div class="md-empty">当前节点无关联说明文档</div>';
+      return;
+    }
+
+    let html = '';
+
+    // Shared hint
+    if (payload.sharedCount > 1) {
+      html += '<div class="md-shared-hint">此说明还被 ' + (payload.sharedCount - 1) + ' 个其他节点共享</div>';
+    }
+
+    // Render markdown with marked.js
+    if (typeof marked !== 'undefined') {
+      html += '<div class="md-content">' + marked.parse(payload.content) + '</div>';
+    } else {
+      // Fallback: show raw markdown
+      html += '<pre class="md-content">' + payload.content.replace(/</g, '&lt;') + '</pre>';
+    }
+
+    mdPanel.innerHTML = html;
+  }
+
+  // ── Chat ──
+  function appendChatMessage(msg) {
+    const div = document.createElement('div');
+    div.className = 'chat-msg ' + msg.role;
+    let bubble = '<div class="chat-bubble">' + escapeHtml(msg.text) + '</div>';
+    if (msg.changedFiles && msg.changedFiles.length > 0) {
+      bubble += '<div class="chat-changed-files">';
+      msg.changedFiles.forEach(function(f) {
+        bubble += '<span>' + escapeHtml(f) + '</span>';
+      });
+      bubble += '</div>';
+    }
+    div.innerHTML = bubble;
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function showChatStatus(status) {
+    const texts = {
+      thinking: 'AI 正在思考',
+      working: 'AI 正在修改文件',
+      done: '',
+    };
+    if (status === 'done') {
+      hideChatStatus();
+      return;
+    }
+    chatStatus.style.display = 'block';
+    chatStatus.innerHTML = (texts[status] || status) +
+      '<span class="dot">.</span><span class="dot">.</span><span class="dot">.</span>';
+  }
+
+  function hideChatStatus() {
+    chatStatus.style.display = 'none';
+    chatStatus.innerHTML = '';
+  }
+
+  window.sendChatMessage = function() {
+    const text = chatInput.value.trim();
+    if (!text) return;
+    chatInput.value = '';
+
+    // Optimistic: show user message immediately
+    appendChatMessage({ role: 'user', text: text, timestamp: Date.now() });
+
+    // Send to server
+    wsSend('chat:message', { text: text });
+  };
+
+  chatInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      sendChatMessage();
+    }
+  });
+
+  // ── Utilities ──
+  function escapeHtml(str) {
+    var div = document.createElement('div');
+    div.appendChild(document.createTextNode(str));
+    return div.innerHTML;
+  }
+
+  // ── Init ──
+  connectWs();
+
+})();
+</script>
 </body>
 </html>

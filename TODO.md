@@ -28,68 +28,68 @@
 
 ### 1A：Server 基础能力
 
-| # | 任务 | 交付物 | 前置依赖 | 验收标准 |
-|---|------|--------|----------|----------|
-| 1A.1 | 实现 `server/browser.ts`：封装跨平台打开系统浏览器函数，macOS 用 `open`，Windows 用 `start`，Linux 用 `xdg-open` | `server/browser.ts` | — | 调用后系统默认浏览器打开指定 URL |
-| 1A.2 | 实现 `server/file-manager.ts` 基础功能：`scanPages(dir)` 扫描目录下所有 `.html` 文件并提取 `<html data-readme>` 声明，返回 `PageInfo[]`（文件名、页面标题、readme 路径） | `server/file-manager.ts` | — | 扫描测试目录返回正确的页面列表 |
-| 1A.3 | 实现 `server/file-manager.ts` 读取功能：`readPageContent(dir, pageName)` 读取 HTML 全文和对应 `.md` 文件内容 | 同上 | 1A.2 | 读取返回 HTML + Markdown 内容，文件不存在时返回明确错误 |
-| 1A.4 | 实现 `server/file-manager.ts` 读取功能：`readNodeMarkdown(dir, readmePath)` 读取节点级 Markdown 文件 | 同上 | 1A.2 | 返回文件内容，路径校验（防目录穿越） |
-| 1A.5 | 在 `server/index.ts` 中启动 HTTP 静态文件服务器，仅服务 `.html`、`.md`、`.css`、`.svg`、`.png`、`.jpg`、`.gif` 文件，其他类型返回 403 | `server/index.ts` | 1A.2 | 请求 `.html` 返回 200，请求 `.env` 返回 403 |
-| 1A.6 | HTTP 服务端口管理：默认端口 9527，被占用时自动递增重试（最多 10 次），返回实际端口号 | `server/index.ts` | 1A.5 | 9527 被占用时自动使用 9528 |
-| 1A.7 | HTTP 服务仅监听 `127.0.0.1` | 同上 | 1A.5 | 外部 IP 无法访问 |
+| # | 任务 | 交付物 | 前置依赖 | 验收标准 | 状态 |
+|---|------|--------|----------|----------|------|
+| 1A.1 | 实现 `server/browser.ts`：封装跨平台打开系统浏览器函数，macOS 用 `open`，Windows 用 `start`，Linux 用 `xdg-open` | `server/browser.ts` | — | 调用后系统默认浏览器打开指定 URL | ✅ |
+| 1A.2 | 实现 `server/file-manager.ts` 基础功能：`scanPages(dir)` 扫描目录下所有 `.html` 文件并提取 `<html data-readme>` 声明，返回 `PageInfo[]`（文件名、页面标题、readme 路径） | `server/file-manager.ts` | — | 扫描测试目录返回正确的页面列表 | ✅ |
+| 1A.3 | 实现 `server/file-manager.ts` 读取功能：`readPageContent(dir, pageName)` 读取 HTML 全文和对应 `.md` 文件内容 | 同上 | 1A.2 | 读取返回 HTML + Markdown 内容，文件不存在时返回明确错误 | ✅ |
+| 1A.4 | 实现 `server/file-manager.ts` 读取功能：`readNodeMarkdown(dir, readmePath)` 读取节点级 Markdown 文件 | 同上 | 1A.2 | 返回文件内容，路径校验（防目录穿越） | ✅ |
+| 1A.5 | 在 `server/index.ts` 中启动 HTTP 静态文件服务器，仅服务 `.html`、`.md`、`.css`、`.svg`、`.png`、`.jpg`、`.gif` 文件，其他类型返回 403 | `server/index.ts` | 1A.2 | 请求 `.html` 返回 200，请求 `.env` 返回 403 | ✅ |
+| 1A.6 | HTTP 服务端口管理：默认端口 9527，被占用时自动递增重试（最多 10 次），返回实际端口号 | `server/index.ts` | 1A.5 | 9527 被占用时自动使用 9528 | ✅ |
+| 1A.7 | HTTP 服务仅监听 `127.0.0.1` | 同上 | 1A.5 | 外部 IP 无法访问 | ✅ |
 
 ### 1B：MCP 工具注册（第一批）
 
-| # | 任务 | 交付物 | 前置依赖 | 验收标准 |
-|---|------|--------|----------|----------|
-| 1B.1 | 实现 `server/tools.ts`，注册 `launch_webview(projectDir, port?)` 工具：启动 HTTP Server + 打开浏览器，返回 `{ url, port }` | `server/tools.ts` | 1A.5, 1A.1 | Pi Agent 调用后浏览器打开项目页面列表 |
-| 1B.2 | 注册 `list_pages(projectDir)` 工具：返回所有 HTML 页面及其关联的 Markdown 文件列表 | 同上 | 1A.2 | 返回结构化的 `PageInfo[]` |
-| 1B.3 | 注册 `get_page_content(projectDir, pageName)` 工具：返回 HTML 全文 + 页面级 Markdown | 同上 | 1A.3 | 返回内容完整，格式正确 |
-| 1B.4 | 注册 `get_selection()` 工具：返回当前 WebView 中用户选中的节点信息（通过 WebSocket 向前端查询） | 同上 | 1C.3 | 返回 CSS 选择器、标签名、data-readme 值等 |
-| 1B.5 | 注册 `get_node_markdown(projectDir, readmePath)` 工具：返回指定节点级 Markdown 内容 | 同上 | 1A.4 | 返回内容正确 |
+| # | 任务 | 交付物 | 前置依赖 | 验收标准 | 状态 |
+|---|------|--------|----------|----------|------|
+| 1B.1 | 实现 `server/tools.ts`，注册 `launch_webview(projectDir, port?)` 工具：启动 HTTP Server + 打开浏览器，返回 `{ url, port }` | `server/tools.ts` | 1A.5, 1A.1 | Pi Agent 调用后浏览器打开项目页面列表 | ✅ |
+| 1B.2 | 注册 `list_pages(projectDir)` 工具：返回所有 HTML 页面及其关联的 Markdown 文件列表 | 同上 | 1A.2 | 返回结构化的 `PageInfo[]` | ✅ |
+| 1B.3 | 注册 `get_page_content(projectDir, pageName)` 工具：返回 HTML 全文 + 页面级 Markdown | 同上 | 1A.3 | 返回内容完整，格式正确 | ✅ |
+| 1B.4 | 注册 `get_selection()` 工具：返回当前 WebView 中用户选中的节点信息（通过 WebSocket 向前端查询） | 同上 | 1C.3 | 返回 CSS 选择器、标签名、data-readme 值等 | ✅ |
+| 1B.5 | 注册 `get_node_markdown(projectDir, readmePath)` 工具：返回指定节点级 Markdown 内容 | 同上 | 1A.4 | 返回内容正确 | ✅ |
 
 ### 1C：WebSocket 通信基础
 
-| # | 任务 | 交付物 | 前置依赖 | 验收标准 |
-|---|------|--------|----------|----------|
-| 1C.1 | 实现 `server/ws-broker.ts`：基于 `ws` 库创建 WebSocket Server，挂载到 HTTP Server 上，支持连接/断开事件 | `server/ws-broker.ts` | 1A.5 | WebSocket 连接可建立和关闭 |
-| 1C.2 | 实现连接鉴权：Server 启动时生成随机 token（32 字节 hex），WebSocket 握手 URL 中携带 `?token=xxx`，不匹配则拒绝连接 | 同上 | 1C.1 | 无 token 或错误 token 的连接被拒绝 |
-| 1C.3 | 实现 `node:selected` 消息处理：前端发来选中节点信息后，Server 存储为 `currentSelection`，`get_selection` MCP 工具可读取 | 同上 | 1C.1, 1B.4 | 前端选中 → Server 存储 → MCP 工具返回一致 |
-| 1C.4 | 实现 `page:changed` 消息处理：前端切换页面时，Server 返回新页面的 HTML 内容和页面级 Markdown | 同上 | 1C.1, 1A.3 | 切换后前端收到完整页面数据 |
-| 1C.5 | 实现 sessionId 机制：每个 WebSocket 连接分配唯一 sessionId，支持多标签页独立状态 | 同上 | 1C.1 | 两个浏览器标签各自维护选中状态 |
+| # | 任务 | 交付物 | 前置依赖 | 验收标准 | 状态 |
+|---|------|--------|----------|----------|------|
+| 1C.1 | 实现 `server/ws-broker.ts`：基于 `ws` 库创建 WebSocket Server，挂载到 HTTP Server 上，支持连接/断开事件 | `server/ws-broker.ts` | 1A.5 | WebSocket 连接可建立和关闭 | ✅ |
+| 1C.2 | 实现连接鉴权：Server 启动时生成随机 token（32 字节 hex），WebSocket 握手 URL 中携带 `?token=xxx`，不匹配则拒绝连接 | 同上 | 1C.1 | 无 token 或错误 token 的连接被拒绝 | ✅ |
+| 1C.3 | 实现 `node:selected` 消息处理：前端发来选中节点信息后，Server 存储为 `currentSelection`，`get_selection` MCP 工具可读取 | 同上 | 1C.1, 1B.4 | 前端选中 → Server 存储 → MCP 工具返回一致 | ✅ |
+| 1C.4 | 实现 `page:changed` 消息处理：前端切换页面时，Server 返回新页面的 HTML 内容和页面级 Markdown | 同上 | 1C.1, 1A.3 | 切换后前端收到完整页面数据 | ✅ |
+| 1C.5 | 实现 sessionId 机制：每个 WebSocket 连接分配唯一 sessionId，支持多标签页独立状态 | 同上 | 1C.1 | 两个浏览器标签各自维护选中状态 | ✅ |
 
 ### 1D：WebView 前端 — 预览与选中
 
-| # | 任务 | 交付物 | 前置依赖 | 验收标准 |
-|---|------|--------|----------|----------|
-| 1D.1 | 搭建 `webview/index.html` 基础骨架：双栏布局（左 60% 右 40%），顶部页面切换下拉框，左侧 iframe 区域，右侧面板区域 | `webview/index.html` | — | 浏览器打开显示双栏布局 |
-| 1D.2 | 实现页面列表加载：连接 WebSocket 后请求页面列表，填充下拉框，切换时发送 `page:changed` | 同上 | 1C.4 | 下拉框显示项目所有 HTML 页面，切换后 iframe 加载对应页面 |
-| 1D.3 | 实现 iframe srcdoc 注入方案：Server 在返回 HTML 时，在 `</body>` 前拼接注入脚本（高亮、选中、postMessage 通信），前端通过 `iframe.srcdoc` 加载 | 同上 + 注入脚本 | 1D.2, 1A.5 | iframe 中页面正常渲染，注入脚本生效 |
-| 1D.4 | 实现注入脚本 — 悬停高亮：鼠标移入元素时显示半透明蓝色遮罩（`outline: 2px solid rgba(24,144,255,0.4)`），移出恢复 | 注入脚本（嵌入 index.html 或由 Server 动态拼接） | 1D.3 | 悬停任意元素出现蓝色高亮 |
-| 1D.5 | 实现注入脚本 — 点击选中：点击元素时设为选中状态（`outline: 2px solid #1890ff`），取消前一个选中，通过 `postMessage` 向外层发送 `{ type: 'node-selected', selector, tagName, dataReadme, outerHTML }` | 同上 | 1D.4 | 点击元素后出现蓝色实线边框 |
-| 1D.6 | 实现注入脚本 — CSS 选择器生成：从被点击元素生成唯一 CSS 选择器路径（优先 id > data-readme > nth-child 路径），约 50 行代码 | 同上 | 1D.5 | 生成的选择器可通过 `document.querySelector` 唯一定位到该元素 |
-| 1D.7 | 外层页面接收 `postMessage`，通过 WebSocket 发送 `node:selected` 消息到 Server | `webview/index.html` | 1D.5, 1C.3 | 点击 iframe 内元素 → Server 收到选中信息 |
-| 1D.8 | iframe 内链接拦截：`<a>` 标签点击时，若 href 指向项目内 `.html` 文件则触发页面切换，若为外部 URL 则阻止并显示提示"外部链接已在原型模式中禁用" | 注入脚本 | 1D.3 | 内部链接正常切换，外部链接被拦截 |
+| # | 任务 | 交付物 | 前置依赖 | 验收标准 | 状态 |
+|---|------|--------|----------|----------|------|
+| 1D.1 | 搭建 `webview/index.html` 基础骨架：双栏布局（左 60% 右 40%），顶部页面切换下拉框，左侧 iframe 区域，右侧面板区域 | `webview/index.html` | — | 浏览器打开显示双栏布局 | ✅ |
+| 1D.2 | 实现页面列表加载：连接 WebSocket 后请求页面列表，填充下拉框，切换时发送 `page:changed` | 同上 | 1C.4 | 下拉框显示项目所有 HTML 页面，切换后 iframe 加载对应页面 | ✅ |
+| 1D.3 | 实现 iframe srcdoc 注入方案：Server 在返回 HTML 时，在 `</body>` 前拼接注入脚本（高亮、选中、postMessage 通信），前端通过 `iframe.srcdoc` 加载 | 同上 + 注入脚本 | 1D.2, 1A.5 | iframe 中页面正常渲染，注入脚本生效 | ✅ |
+| 1D.4 | 实现注入脚本 — 悬停高亮：鼠标移入元素时显示半透明蓝色遮罩（`outline: 2px solid rgba(24,144,255,0.4)`），移出恢复 | 注入脚本（嵌入 index.html 或由 Server 动态拼接） | 1D.3 | 悬停任意元素出现蓝色高亮 | ✅ |
+| 1D.5 | 实现注入脚本 — 点击选中：点击元素时设为选中状态（`outline: 2px solid #1890ff`），取消前一个选中，通过 `postMessage` 向外层发送 `{ type: 'node-selected', selector, tagName, dataReadme, outerHTML }` | 同上 | 1D.4 | 点击元素后出现蓝色实线边框 | ✅ |
+| 1D.6 | 实现注入脚本 — CSS 选择器生成：从被点击元素生成唯一 CSS 选择器路径（优先 id > data-readme > nth-child 路径），约 50 行代码 | 同上 | 1D.5 | 生成的选择器可通过 `document.querySelector` 唯一定位到该元素 | ✅ |
+| 1D.7 | 外层页面接收 `postMessage`，通过 WebSocket 发送 `node:selected` 消息到 Server | `webview/index.html` | 1D.5, 1C.3 | 点击 iframe 内元素 → Server 收到选中信息 | ✅ |
+| 1D.8 | iframe 内链接拦截：`<a>` 标签点击时，若 href 指向项目内 `.html` 文件则触发页面切换，若为外部 URL 则阻止并显示提示"外部链接已在原型模式中禁用" | 注入脚本 | 1D.3 | 内部链接正常切换，外部链接被拦截 | ✅ |
 
 ### 1E：WebView 前端 — Markdown 面板
 
-| # | 任务 | 交付物 | 前置依赖 | 验收标准 |
-|---|------|--------|----------|----------|
-| 1E.1 | 将 `marked.min.js` 本地打包到 `webview/` 目录 | `webview/marked.min.js` | — | 文件存在，可被 `<script>` 引用 |
-| 1E.2 | 右栏 Markdown 面板：接收 `markdown:updated` 消息后，使用 marked.js 渲染 Markdown 为 HTML 展示 | `webview/index.html` | 1E.1, 1C.3 | 选中带 `data-readme` 的节点后面板显示渲染后的 Markdown |
-| 1E.3 | 祖先回退查找：选中节点无 `data-readme` 时，沿 DOM 向上查找最近的带 `data-readme` 的祖先节点；仍无则显示页面级 Markdown | 注入脚本 + 外层逻辑 | 1E.2, 1D.6 | 选中无 readme 的子元素 → 显示父级或页面级 Markdown |
-| 1E.4 | 共享提示：当多个节点引用同一 Markdown 文件时，面板顶部显示"此说明还被 N 个其他节点共享" | `webview/index.html` + Server 查询逻辑 | 1E.2 | 选中共享 readme 的节点时出现提示 |
-| 1E.5 | `data-component` 可视化：全局组件区域在 iframe 中用虚线橙色边框标识，在右栏 DOM 树（此时尚未实现，可先预留接口）中用链接图标标记 | 注入脚本 | 1D.3 | `data-component` 区域出现橙色虚线边框 |
+| # | 任务 | 交付物 | 前置依赖 | 验收标准 | 状态 |
+|---|------|--------|----------|----------|------|
+| 1E.1 | 将 `marked.min.js` 本地打包到 `webview/` 目录 | `webview/marked.min.js` | — | 文件存在，可被 `<script>` 引用 | ✅ |
+| 1E.2 | 右栏 Markdown 面板：接收 `markdown:updated` 消息后，使用 marked.js 渲染 Markdown 为 HTML 展示 | `webview/index.html` | 1E.1, 1C.3 | 选中带 `data-readme` 的节点后面板显示渲染后的 Markdown | ✅ |
+| 1E.3 | 祖先回退查找：选中节点无 `data-readme` 时，沿 DOM 向上查找最近的带 `data-readme` 的祖先节点；仍无则显示页面级 Markdown | 注入脚本 + 外层逻辑 | 1E.2, 1D.6 | 选中无 readme 的子元素 → 显示父级或页面级 Markdown | ✅ |
+| 1E.4 | 共享提示：当多个节点引用同一 Markdown 文件时，面板顶部显示"此说明还被 N 个其他节点共享" | `webview/index.html` + Server 查询逻辑 | 1E.2 | 选中共享 readme 的节点时出现提示 | ✅ |
+| 1E.5 | `data-component` 可视化：全局组件区域在 iframe 中用虚线橙色边框标识，在右栏 DOM 树（此时尚未实现，可先预留接口）中用链接图标标记 | 注入脚本 | 1D.3 | `data-component` 区域出现橙色虚线边框 | ✅ |
 
 ### 1F：MVP 集成测试
 
-| # | 任务 | 交付物 | 前置依赖 | 验收标准 |
-|---|------|--------|----------|----------|
-| 1F.1 | 准备测试项目：创建含 2-3 个 HTML 页面 + 对应 Markdown + 全局组件的示例项目目录 | `examples/sample-project/` | — | 目录包含完整的页面级和节点级 data-readme |
-| 1F.2 | 端到端测试 — 启动流程：通过 MCP 客户端调用 `launch_webview`，验证浏览器打开、页面列表正确 | 测试脚本或手动验证 | 1B.1, 1D.2 | 浏览器成功打开并显示页面列表 |
-| 1F.3 | 端到端测试 — 选中与查看：在 iframe 中点击带 `data-readme` 的节点，验证 Markdown 面板刷新 | 同上 | 1D.7, 1E.2 | 选中 → Markdown 面板显示对应文档 |
-| 1F.4 | 端到端测试 — 页面切换：切换下拉框，验证 iframe 加载新页面、DOM 结构更新 | 同上 | 1D.2 | 切换后新页面正常显示 |
-| 1F.5 | 端到端测试 — 祖先回退：选中无 `data-readme` 的节点，验证回退到祖先或页面级 Markdown | 同上 | 1E.3 | 面板正确显示回退后的 Markdown |
+| # | 任务 | 交付物 | 前置依赖 | 验收标准 | 状态 |
+|---|------|--------|----------|----------|------|
+| 1F.1 | 准备测试项目：创建含 2-3 个 HTML 页面 + 对应 Markdown + 全局组件的示例项目目录 | `examples/sample-project/` | — | 目录包含完整的页面级和节点级 data-readme | ✅ |
+| 1F.2 | 端到端测试 — 启动流程：通过 MCP 客户端调用 `launch_webview`，验证浏览器打开、页面列表正确 | 测试脚本或手动验证 | 1B.1, 1D.2 | 浏览器成功打开并显示页面列表 | |
+| 1F.3 | 端到端测试 — 选中与查看：在 iframe 中点击带 `data-readme` 的节点，验证 Markdown 面板刷新 | 同上 | 1D.7, 1E.2 | 选中 → Markdown 面板显示对应文档 | |
+| 1F.4 | 端到端测试 — 页面切换：切换下拉框，验证 iframe 加载新页面、DOM 结构更新 | 同上 | 1D.2 | 切换后新页面正常显示 | |
+| 1F.5 | 端到端测试 — 祖先回退：选中无 `data-readme` 的节点，验证回退到祖先或页面级 Markdown | 同上 | 1E.3 | 面板正确显示回退后的 Markdown | |
 
 ---
 
